@@ -44,6 +44,14 @@ const shardLocations = [
   { x: 1660, y: 378 }, { x: 1915, y: 305 }, { x: 2340, y: 300 },
 ];
 
+const hazards = [
+  { x: 535, y: 500, width: 56, height: 22 },
+  { x: 1010, y: 500, width: 56, height: 22 },
+  { x: 1515, y: 500, width: 56, height: 22 },
+  { x: 1950, y: 500, width: 56, height: 22 },
+  { x: 2320, y: 500, width: 56, height: 22 },
+];
+
 const ui = {
   score: document.getElementById("score"),
   lives: document.getElementById("lives"),
@@ -87,6 +95,7 @@ class PlatformScene extends Phaser.Scene {
     this.finished = false;
     this.score = 0;
     this.lives = 3;
+    this.invulnerableUntil = 0;
     this.collected = 0;
     this.checkpointX = PLAYER_CONFIG.spawn.x;
     this.checkpointReached = false;
@@ -100,6 +109,7 @@ class PlatformScene extends Phaser.Scene {
     this.createTextures();
     this.createBackground();
     this.createPlatforms();
+    this.createHazards();
     this.createCollectibles();
     this.createPlayer();
     this.createGoal();
@@ -175,6 +185,34 @@ class PlatformScene extends Phaser.Scene {
     }
   }
 
+  createHazards() {
+    this.hazardGroup = this.physics.add.staticGroup();
+
+    for (const hazard of hazards) {
+      const collider = this.add.zone(
+        hazard.x + hazard.width / 2,
+        hazard.y - hazard.height / 2,
+        hazard.width,
+        hazard.height,
+      );
+      this.physics.add.existing(collider, true);
+      this.hazardGroup.add(collider);
+
+      const spikes = this.add.graphics();
+      spikes.fillStyle(0xc86454);
+      for (let x = hazard.x; x < hazard.x + hazard.width; x += 20) {
+        spikes.beginPath();
+        spikes.moveTo(x, hazard.y);
+        spikes.lineTo(x + 10, hazard.y - hazard.height);
+        spikes.lineTo(x + 20, hazard.y);
+        spikes.closePath();
+        spikes.fillPath();
+      }
+      spikes.fillStyle(0x843f43);
+      spikes.fillRect(hazard.x, hazard.y - 4, hazard.width, 4);
+    }
+  }
+
   createPlatforms() {
     this.platformGroup = this.physics.add.staticGroup();
     for (const platform of platforms) {
@@ -236,6 +274,13 @@ class PlatformScene extends Phaser.Scene {
       this,
     );
     this.physics.add.overlap(this.player, this.shardGroup, this.collectShard, undefined, this);
+    this.physics.add.overlap(
+      this.player,
+      this.hazardGroup,
+      this.hitHazard,
+      this.canHitHazard,
+      this,
+    );
   }
 
   canLandOnPlatform(player, platform) {
@@ -320,6 +365,7 @@ class PlatformScene extends Phaser.Scene {
     this.collected = 0;
     this.score = 0;
     this.lives = 3;
+    this.invulnerableUntil = 0;
     this.checkpointX = PLAYER_CONFIG.spawn.x;
     this.checkpointReached = false;
     this.running = true;
@@ -355,6 +401,26 @@ class PlatformScene extends Phaser.Scene {
     this.collected += 1;
     this.score += 100;
     updateHud(this);
+  }
+
+  canHitHazard() {
+    return this.running && !this.paused && this.time.now >= this.invulnerableUntil;
+  }
+
+  hitHazard() {
+    if (!this.canHitHazard()) return;
+    this.invulnerableUntil = this.time.now + 900;
+    this.respawn();
+    if (this.running) {
+      this.tweens.add({
+        targets: this.player,
+        alpha: 0.35,
+        duration: 90,
+        yoyo: true,
+        repeat: 4,
+        onComplete: () => this.player.setAlpha(1),
+      });
+    }
   }
 
   respawn() {

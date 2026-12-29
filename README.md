@@ -11,6 +11,8 @@ Player gravity is applied by Arcade Physics, with separate rising and falling
 gravity values; falling is capped at the configured maximum speed. Platforms
 use one-way landing collisions, so the player can jump up through a platform
 and land on it while falling.
+Fixed thorn patches act as hazards: touching one costs a life and returns the
+player to the latest checkpoint, with a brief invulnerability window.
 
 ## Setup
 
