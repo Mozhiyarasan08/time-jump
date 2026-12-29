@@ -17,7 +17,7 @@ const PLAYER_CONFIG = {
   jumpBufferMs: 130,
   coyoteTimeMs: 110,
   maxFallSpeed: 900,
-  gravity: 1750,
+  gravity: { rising: 1500, falling: 2200 },
 };
 
 const platforms = [
@@ -224,6 +224,7 @@ class PlatformScene extends Phaser.Scene {
       .setSize(PLAYER_CONFIG.body.width, PLAYER_CONFIG.body.height)
       .setOffset(PLAYER_CONFIG.body.offsetX, PLAYER_CONFIG.body.offsetY);
     this.player.setMaxVelocity(PLAYER_CONFIG.moveSpeed, PLAYER_CONFIG.maxFallSpeed);
+    this.player.setGravityY(PLAYER_CONFIG.gravity.falling);
     this.player.setDragX(PLAYER_CONFIG.moveDeceleration);
     this.player.setBounce(0);
     this.player.setDepth(2);
@@ -408,6 +409,10 @@ class PlatformScene extends Phaser.Scene {
         this.player.setVelocityY(this.player.body.velocity.y * PLAYER_CONFIG.jumpCutoff);
       }
     }
+    const risingWithJumpHeld = this.player.body.velocity.y < 0 && this.isJumpHeld();
+    this.player.setGravityY(
+      risingWithJumpHeld ? PLAYER_CONFIG.gravity.rising : PLAYER_CONFIG.gravity.falling,
+    );
 
     for (const shard of this.shardGroup.getChildren()) {
       shard.y = shard.getData("homeY") + Math.sin(this.time.now / 300 + shard.x) * 4;
@@ -439,7 +444,7 @@ const game = new Phaser.Game({
   physics: {
     default: "arcade",
     arcade: {
-      gravity: { y: PLAYER_CONFIG.gravity },
+      gravity: { y: 0 },
       debug: false,
     },
   },

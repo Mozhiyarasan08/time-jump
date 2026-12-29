@@ -7,6 +7,8 @@ collision bounds, movement speed, jump velocity, fall speed, gravity, and spawn
 position are configured together in `PLAYER_CONFIG` in `game.js`.
 Jump input is buffered briefly, allows a small coyote-time window after leaving
 a platform, and supports variable jump height by releasing the jump button early.
+Player gravity is applied by Arcade Physics, with separate rising and falling
+gravity values; falling is capped at the configured maximum speed.
 
 ## Setup
 
