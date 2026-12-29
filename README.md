@@ -1,11 +1,12 @@
 # Time Jump
 
-A responsive HTML canvas runner built with vanilla HTML, CSS, and JavaScript.
+A responsive side-scrolling platform adventure built with vanilla HTML, CSS, and JavaScript.
 
 Open `index.html` in a browser to play.
 
 ## Controls
 
-- **Space** - Jump
+- **Left / Right arrows** or **A / D** - Move
+- **Space**, **Up arrow**, or **W** - Jump
 - **P** - Pause or resume
-- **R** - Rewind the timeline
+- On touch screens, use the on-screen movement and jump buttons

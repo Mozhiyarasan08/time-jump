@@ -3,55 +3,80 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#090d1f" />
-    <title>Time Jump</title>
+    <meta name="theme-color" content="#101626" />
+    <title>Time Jump — Platform Adventure</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <main class="game-shell">
-      <header class="game-header">
-        <div>
-          <p class="eyebrow">CHRONO RUNNER</p>
-          <h1>TIME JUMP</h1>
-        </div>
-        <div class="hud" aria-label="Game status">
-          <div class="hud-item">
-            <span>SCORE</span>
-            <strong id="score">0000</strong>
-          </div>
-          <div class="hud-item">
-            <span>BEST</span>
-            <strong id="best">0000</strong>
-          </div>
-          <button id="pauseButton" class="icon-button" type="button" aria-label="Pause game">
-            <span id="pauseIcon">II</span>
-          </button>
-        </div>
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Time Jump home">
+          <span class="brand-mark" aria-hidden="true">T</span>
+          <span><strong>TIME JUMP</strong><small>PLATFORM ADVENTURE</small></span>
+        </a>
+        <div class="level-label"><span class="status-dot"></span> WORLD 01 <b>/</b> THE OVERGROWN</div>
+        <button id="pauseButton" class="pause-button" type="button" aria-label="Pause game">
+          <span id="pauseIcon" aria-hidden="true">Ⅱ</span><span class="pause-label">PAUSE</span>
+        </button>
       </header>
 
-      <section class="canvas-wrap" aria-label="Time Jump game">
-        <canvas id="gameCanvas" width="960" height="540">
-          Your browser does not support HTML canvas.
-        </canvas>
+      <section class="game-card" aria-label="Time Jump platform game">
+        <div class="game-hud">
+          <div class="hud-group">
+            <div class="hud-item">
+              <span class="hud-icon heart" aria-hidden="true">♥</span>
+              <span class="hud-caption">LIVES</span>
+              <strong id="lives">♥ ♥ ♥</strong>
+            </div>
+            <div class="hud-item">
+              <span class="hud-icon gem" aria-hidden="true">◆</span>
+              <span class="hud-caption">SHARDS</span>
+              <strong><span id="shardCount">00</span><small> / 12</small></strong>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <span>LEVEL PROGRESS</span>
+            <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+          </div>
+          <div class="hud-item score-item">
+            <span class="hud-caption">SCORE</span>
+            <strong id="score">00000</strong>
+          </div>
+        </div>
 
-        <div id="gameOverlay" class="game-overlay">
-          <p class="overlay-kicker" id="overlayKicker">TIME-TRIAL 01</p>
-          <h2 id="overlayTitle">Ready to jump?</h2>
-          <p id="overlayText">Dodge the gaps and collect time shards.</p>
-          <button id="startButton" type="button">START RUN</button>
+        <div class="canvas-wrap">
+          <canvas id="gameCanvas" width="960" height="540">
+            Your browser does not support HTML canvas.
+          </canvas>
+          <div id="gameOverlay" class="game-overlay">
+            <div class="overlay-card">
+              <span class="overlay-tag" id="overlayTag">A NEW ADVENTURE</span>
+              <h1 id="overlayTitle">Find your<br /><em>way forward.</em></h1>
+              <p id="overlayText">Leap across the islands, collect time shards, and reach the portal.</p>
+              <button id="startButton" class="primary-button" type="button">
+                <span id="startButtonText">START ADVENTURE</span><span aria-hidden="true">↗</span>
+              </button>
+              <span class="overlay-hint">MOVE WITH <b>← →</b> &nbsp; JUMP WITH <b>SPACE</b></span>
+            </div>
+          </div>
+          <div class="level-chip"><span>✦</span> THE LOST GARDEN</div>
         </div>
       </section>
 
-      <footer class="controls">
-        <div><span class="key">SPACE</span><span>Jump</span></div>
-        <div><span class="key">P</span><span>Pause</span></div>
-        <div class="mobile-controls" aria-label="Touch controls">
-          <button id="jumpButton" type="button">JUMP</button>
-          <button id="rewindButton" type="button">REWIND</button>
+      <footer class="bottom-bar">
+        <div class="keyboard-controls">
+          <span><kbd>←</kbd><kbd>→</kbd> MOVE</span>
+          <span><kbd>SPACE</kbd> JUMP</span>
+          <span><kbd>P</kbd> PAUSE</span>
         </div>
+        <div class="touch-controls" aria-label="Touch game controls">
+          <button type="button" data-control="left" aria-label="Move left">←</button>
+          <button type="button" data-control="right" aria-label="Move right">→</button>
+          <button type="button" data-control="jump" aria-label="Jump">JUMP <span>↑</span></button>
+        </div>
+        <span class="footer-note">A LITTLE COURAGE GOES A LONG WAY <span>✳</span></span>
       </footer>
     </main>
-
     <script src="game.js"></script>
   </body>
 </html>
