@@ -228,8 +228,22 @@ class PlatformScene extends Phaser.Scene {
     this.player.setDragX(PLAYER_CONFIG.moveDeceleration);
     this.player.setBounce(0);
     this.player.setDepth(2);
-    this.physics.add.collider(this.player, this.platformGroup);
+    this.physics.add.collider(
+      this.player,
+      this.platformGroup,
+      undefined,
+      this.canLandOnPlatform,
+      this,
+    );
     this.physics.add.overlap(this.player, this.shardGroup, this.collectShard, undefined, this);
+  }
+
+  canLandOnPlatform(player, platform) {
+    const playerBody = player.body;
+    const platformBody = platform.body;
+    const wasAbovePlatform = playerBody.prev.y + playerBody.height <= platformBody.top + 1;
+
+    return playerBody.velocity.y >= 0 && wasAbovePlatform;
   }
 
   createGoal() {
