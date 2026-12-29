@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090d1f" />
+    <title>Time Jump</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="game-header">
+        <div>
+          <p class="eyebrow">CHRONO RUNNER</p>
+          <h1>TIME JUMP</h1>
+        </div>
+        <div class="hud" aria-label="Game status">
+          <div class="hud-item">
+            <span>SCORE</span>
+            <strong id="score">0000</strong>
+          </div>
+          <div class="hud-item">
+            <span>BEST</span>
+            <strong id="best">0000</strong>
+          </div>
+          <button id="pauseButton" class="icon-button" type="button" aria-label="Pause game">
+            <span id="pauseIcon">II</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="canvas-wrap" aria-label="Time Jump game">
+        <canvas id="gameCanvas" width="960" height="540">
+          Your browser does not support HTML canvas.
+        </canvas>
+
+        <div id="gameOverlay" class="game-overlay">
+          <p class="overlay-kicker" id="overlayKicker">TIME-TRIAL 01</p>
+          <h2 id="overlayTitle">Ready to jump?</h2>
+          <p id="overlayText">Dodge the gaps and collect time shards.</p>
+          <button id="startButton" type="button">START RUN</button>
+        </div>
+      </section>
+
+      <footer class="controls">
+        <div><span class="key">SPACE</span><span>Jump</span></div>
+        <div><span class="key">P</span><span>Pause</span></div>
+        <div class="mobile-controls" aria-label="Touch controls">
+          <button id="jumpButton" type="button">JUMP</button>
+          <button id="rewindButton" type="button">REWIND</button>
+        </div>
+      </footer>
+    </main>
+
+    <script src="game.js"></script>
+  </body>
+</html>
