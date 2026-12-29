@@ -5,6 +5,8 @@ A side-scrolling platform adventure powered by Phaser 3 and Vite.
 The player uses an editable SVG sprite in `assets/player.svg`. Sprite size,
 collision bounds, movement speed, jump velocity, fall speed, gravity, and spawn
 position are configured together in `PLAYER_CONFIG` in `game.js`.
+Jump input is buffered briefly, allows a small coyote-time window after leaving
+a platform, and supports variable jump height by releasing the jump button early.
 
 ## Setup
 

@@ -13,6 +13,9 @@ const PLAYER_CONFIG = {
   moveAcceleration: 1800,
   moveDeceleration: 2200,
   jumpVelocity: -680,
+  jumpCutoff: 0.45,
+  jumpBufferMs: 130,
+  coyoteTimeMs: 110,
   maxFallSpeed: 900,
   gravity: 1750,
 };
@@ -87,6 +90,8 @@ class PlatformScene extends Phaser.Scene {
     this.collected = 0;
     this.checkpointX = PLAYER_CONFIG.spawn.x;
     this.checkpointReached = false;
+    this.jumpBufferedUntil = 0;
+    this.lastGroundedAt = -Infinity;
   }
 
   create() {
@@ -239,7 +244,7 @@ class PlatformScene extends Phaser.Scene {
   }
 
   createInput() {
-    this.touchInput = { left: false, right: false };
+    this.touchInput = { left: false, right: false, jump: false };
     this.keys = this.input.keyboard.addKeys({
       left: Phaser.Input.Keyboard.KeyCodes.LEFT,
       right: Phaser.Input.Keyboard.KeyCodes.RIGHT,
@@ -256,6 +261,36 @@ class PlatformScene extends Phaser.Scene {
       Phaser.Input.Keyboard.KeyCodes.SPACE,
     ]);
     this.input.keyboard.on("keydown-P", () => this.togglePause());
+    this.input.keyboard.on("keyup", (event) => {
+      const jumpKeys = [
+        Phaser.Input.Keyboard.KeyCodes.SPACE,
+        Phaser.Input.Keyboard.KeyCodes.UP,
+        Phaser.Input.Keyboard.KeyCodes.W,
+      ];
+      if (jumpKeys.includes(event.keyCode)) this.releaseJump();
+    });
+  }
+
+  queueJump(fromTouch = false) {
+    if (!this.running || this.paused) return;
+    this.jumpBufferedUntil = this.time.now + PLAYER_CONFIG.jumpBufferMs;
+    if (fromTouch) this.touchInput.jump = true;
+  }
+
+  isJumpHeld() {
+    return (
+      this.touchInput.jump ||
+      this.keys.space.isDown ||
+      this.keys.up.isDown ||
+      this.keys.w.isDown
+    );
+  }
+
+  releaseJump(fromTouch = false) {
+    if (fromTouch) this.touchInput.jump = false;
+    if (!this.isJumpHeld() && this.player.body.velocity.y < 0) {
+      this.player.setVelocityY(this.player.body.velocity.y * PLAYER_CONFIG.jumpCutoff);
+    }
   }
 
   startRun() {
@@ -263,6 +298,9 @@ class PlatformScene extends Phaser.Scene {
     this.player.setPosition(PLAYER_CONFIG.spawn.x, PLAYER_CONFIG.spawn.y);
     this.player.setVelocity(0, 0);
     this.player.setFlipX(false);
+    this.jumpBufferedUntil = 0;
+    this.lastGroundedAt = -Infinity;
+    this.touchInput.jump = false;
     this.createCollectibles();
     this.collected = 0;
     this.score = 0;
@@ -319,6 +357,9 @@ class PlatformScene extends Phaser.Scene {
     } else {
       this.player.setPosition(this.checkpointX, PLAYER_CONFIG.spawn.y);
       this.player.setVelocity(0, 0);
+      this.jumpBufferedUntil = 0;
+      this.lastGroundedAt = -Infinity;
+      this.touchInput.jump = false;
     }
     updateHud(this);
   }
@@ -352,8 +393,20 @@ class PlatformScene extends Phaser.Scene {
       Phaser.Input.Keyboard.JustDown(this.keys.space) ||
       Phaser.Input.Keyboard.JustDown(this.keys.up) ||
       Phaser.Input.Keyboard.JustDown(this.keys.w);
-    if (jumpPressed && this.player.body.blocked.down) {
+    if (jumpPressed) this.queueJump();
+
+    const grounded = this.player.body.blocked.down || this.player.body.touching.down;
+    if (grounded) this.lastGroundedAt = this.time.now;
+
+    const jumpBuffered = this.time.now <= this.jumpBufferedUntil;
+    const withinCoyoteTime = this.time.now - this.lastGroundedAt <= PLAYER_CONFIG.coyoteTimeMs;
+    if (jumpBuffered && withinCoyoteTime) {
       this.player.setVelocityY(PLAYER_CONFIG.jumpVelocity);
+      this.jumpBufferedUntil = 0;
+      this.lastGroundedAt = -Infinity;
+      if (!this.isJumpHeld()) {
+        this.player.setVelocityY(this.player.body.velocity.y * PLAYER_CONFIG.jumpCutoff);
+      }
     }
 
     for (const shard of this.shardGroup.getChildren()) {
@@ -408,17 +461,25 @@ document.querySelectorAll("[data-control]").forEach((button) => {
     event.preventDefault();
     if (!platformScene?.keys) return;
     if (control === "jump") {
-      if (platformScene.player.body.blocked.down && platformScene.running && !platformScene.paused) {
-        platformScene.player.setVelocityY(PLAYER_CONFIG.jumpVelocity);
-      }
+      platformScene.queueJump(true);
     } else {
       platformScene.touchInput[control] = true;
     }
     button.setPointerCapture(event.pointerId);
   });
-  button.addEventListener("pointerup", release);
-  button.addEventListener("pointercancel", release);
-  button.addEventListener("lostpointercapture", release);
+  const releaseControl = (event) => {
+    release();
+    if (control === "jump") platformScene?.releaseJump(true);
+    if (event?.pointerId !== undefined && button.hasPointerCapture(event.pointerId)) {
+      button.releasePointerCapture(event.pointerId);
+    }
+  };
+  button.addEventListener("pointerup", releaseControl);
+  button.addEventListener("pointercancel", releaseControl);
+  button.addEventListener("lostpointercapture", () => {
+    release();
+    if (control === "jump") platformScene?.releaseJump(true);
+  });
 });
 
 window.addEventListener("blur", () => {
