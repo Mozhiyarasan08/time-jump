@@ -1,8 +1,17 @@
 # Time Jump
 
-A responsive side-scrolling platform adventure built with vanilla HTML, CSS, and JavaScript.
+A side-scrolling platform adventure powered by Phaser 3 and Vite.
 
-Open `index.html` in a browser to play.
+## Setup
+
+Requires Node.js 18 or newer.
+
+```sh
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite. Run `npm run build` to create a production build in `dist/`.
 
 ## Controls
 

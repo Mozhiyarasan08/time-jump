@@ -142,11 +142,17 @@ button { font: inherit; }
   background: #b6c5bd;
   isolation: isolate;
 }
-canvas {
+#gameCanvas {
+  position: relative;
   display: block;
   width: 100%;
-  height: auto;
   aspect-ratio: 16 / 9;
+}
+
+#gameCanvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .level-chip {
   position: absolute;
