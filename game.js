@@ -123,6 +123,8 @@ class PlatformScene extends Phaser.Scene {
     this.rewindSampleElapsedMs = 0;
     this.rewindCharge = 100;
     this.isRewinding = false;
+    this.autoRewinding = false;
+    this.autoRewindTarget = null;
   }
 
   create() {
@@ -380,6 +382,8 @@ class PlatformScene extends Phaser.Scene {
   startRun() {
     this.physics.world.resume();
     this.isRewinding = false;
+    this.autoRewinding = false;
+    this.autoRewindTarget = null;
     ui.gameCanvas.classList.remove("rewinding");
     this.player.setPosition(PLAYER_CONFIG.spawn.x, PLAYER_CONFIG.spawn.y);
     this.player.setVelocity(0, 0);
@@ -489,8 +493,9 @@ class PlatformScene extends Phaser.Scene {
     if (this.rewindHistory.length > maxSnapshots) this.rewindHistory.shift();
   }
 
-  startRewind() {
+  startRewind(automatic = false) {
     this.isRewinding = true;
+    this.autoRewinding = automatic;
     this.physics.world.pause();
     this.tweens.killTweensOf(this.player);
     this.player.setAlpha(1);
@@ -498,7 +503,10 @@ class PlatformScene extends Phaser.Scene {
   }
 
   stopRewind() {
+    if (this.autoRewinding) this.invulnerableUntil = this.time.now + 900;
     this.isRewinding = false;
+    this.autoRewinding = false;
+    this.autoRewindTarget = null;
     this.physics.world.resume();
     ui.gameCanvas.classList.remove("rewinding");
   }
@@ -544,7 +552,29 @@ class PlatformScene extends Phaser.Scene {
       this.rewindCharge - REWIND_CONFIG.chargeDrainPerSecond * dt,
     );
     this.rewindHistory.pop();
-    this.restoreRewindSnapshot(this.rewindHistory[this.rewindHistory.length - 1]);
+    const snapshot = this.rewindHistory[this.rewindHistory.length - 1];
+    this.restoreRewindSnapshot(snapshot);
+    if (this.autoRewinding && snapshot === this.autoRewindTarget) this.stopRewind();
+  }
+
+  startAutoRewindAfterFall() {
+    if (this.rewindCharge <= 0 || this.rewindHistory.length < 2) return false;
+
+    for (let index = this.rewindHistory.length - 2; index >= 0; index -= 1) {
+      const snapshot = this.rewindHistory[index];
+      const overlapsHazard = hazards.some((hazard) => {
+        const left = snapshot.x - PLAYER_CONFIG.body.width / 2;
+        const right = snapshot.x + PLAYER_CONFIG.body.width / 2;
+        return right > hazard.x && left < hazard.x + hazard.width;
+      });
+      if (snapshot.grounded && snapshot.y <= HEIGHT && !overlapsHazard) {
+        this.autoRewindTarget = snapshot;
+        this.startRewind(true);
+        return true;
+      }
+    }
+
+    return false;
   }
 
   canHitHazard() {
@@ -554,6 +584,7 @@ class PlatformScene extends Phaser.Scene {
   hitHazard() {
     if (!this.canHitHazard()) return;
     this.invulnerableUntil = this.time.now + 900;
+    if (this.startAutoRewindAfterFall()) return;
     this.respawn();
     if (this.running) {
       this.tweens.add({
@@ -614,6 +645,10 @@ class PlatformScene extends Phaser.Scene {
       this.rewindStep(dt);
       return;
     }
+    if (this.autoRewinding) {
+      this.rewindStep(dt);
+      return;
+    }
     if (this.isRewinding) this.stopRewind();
 
     this.rewindCharge = Math.min(
@@ -660,7 +695,13 @@ class PlatformScene extends Phaser.Scene {
       this.checkpointX = 1260;
       this.checkpointReached = true;
     }
-    if (this.player.y > HEIGHT + 100) this.respawn();
+    if (this.player.y > HEIGHT + 100) {
+      if (this.startAutoRewindAfterFall()) {
+        this.rewindStep(dt);
+        return;
+      }
+      this.respawn();
+    }
 
     this.score += dt * 4;
     updateHud(this);

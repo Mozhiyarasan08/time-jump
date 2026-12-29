@@ -21,6 +21,9 @@ through the Phaser registry key `playerMovementHistory`. The scene also emits
 Hold **R** (or the touch rewind button) to rewind up to six seconds. Rewind
 restores player movement and reversible level state, including shards, score,
 lives, and checkpoints. Charge drains while rewinding and recharges during play.
+A failed jump that hits a thorn or falls out of the level automatically rewinds
+to the most recent safe landing when charge and history are available; otherwise
+the normal life-loss and respawn behavior applies.
 
 ## Setup
 
