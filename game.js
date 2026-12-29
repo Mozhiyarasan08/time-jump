@@ -10,6 +10,8 @@ const PLAYER_CONFIG = {
   display: { width: 32, height: 42 },
   body: { width: 26, height: 38, offsetX: 3, offsetY: 4 },
   moveSpeed: 285,
+  moveAcceleration: 1800,
+  moveDeceleration: 2200,
   jumpVelocity: -680,
   maxFallSpeed: 900,
   gravity: 1750,
@@ -212,11 +214,12 @@ class PlatformScene extends Phaser.Scene {
   createPlayer() {
     this.player = this.physics.add.sprite(PLAYER_CONFIG.spawn.x, PLAYER_CONFIG.spawn.y, "adventurer");
     this.player.setDisplaySize(PLAYER_CONFIG.display.width, PLAYER_CONFIG.display.height);
-    this.player.setCollideWorldBounds(false);
+    this.player.setCollideWorldBounds(true);
     this.player.body
       .setSize(PLAYER_CONFIG.body.width, PLAYER_CONFIG.body.height)
       .setOffset(PLAYER_CONFIG.body.offsetX, PLAYER_CONFIG.body.offsetY);
     this.player.setMaxVelocity(PLAYER_CONFIG.moveSpeed, PLAYER_CONFIG.maxFallSpeed);
+    this.player.setDragX(PLAYER_CONFIG.moveDeceleration);
     this.player.setBounce(0);
     this.player.setDepth(2);
     this.physics.add.collider(this.player, this.platformGroup);
@@ -340,7 +343,8 @@ class PlatformScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.032);
     const left = this.keys.left.isDown || this.keys.a.isDown || this.touchInput.left;
     const right = this.keys.right.isDown || this.keys.d.isDown || this.touchInput.right;
-    this.player.setVelocityX((Number(right) - Number(left)) * PLAYER_CONFIG.moveSpeed);
+    const direction = Number(right) - Number(left);
+    this.player.setAccelerationX(direction * PLAYER_CONFIG.moveAcceleration);
     if (right) this.player.setFlipX(false);
     else if (left) this.player.setFlipX(true);
 
