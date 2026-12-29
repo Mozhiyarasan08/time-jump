@@ -18,6 +18,8 @@ const PLAYER_CONFIG = {
   coyoteTimeMs: 110,
   maxFallSpeed: 900,
   gravity: { rising: 1500, falling: 2200 },
+  historySampleIntervalMs: 100,
+  historyMaxSamples: 600,
 };
 
 const platforms = [
@@ -101,6 +103,9 @@ class PlatformScene extends Phaser.Scene {
     this.checkpointReached = false;
     this.jumpBufferedUntil = 0;
     this.lastGroundedAt = -Infinity;
+    this.movementHistory = [];
+    this.historySampleElapsedMs = 0;
+    this.runElapsedMs = 0;
   }
 
   create() {
@@ -361,6 +366,11 @@ class PlatformScene extends Phaser.Scene {
     this.jumpBufferedUntil = 0;
     this.lastGroundedAt = -Infinity;
     this.touchInput.jump = false;
+    this.movementHistory = [];
+    this.historySampleElapsedMs = 0;
+    this.runElapsedMs = 0;
+    this.registry.set("playerMovementHistory", this.movementHistory);
+    this.recordMovementSample();
     this.createCollectibles();
     this.collected = 0;
     this.score = 0;
@@ -401,6 +411,23 @@ class PlatformScene extends Phaser.Scene {
     this.collected += 1;
     this.score += 100;
     updateHud(this);
+  }
+
+  recordMovementSample() {
+    const sample = {
+      elapsedMs: Math.round(this.runElapsedMs),
+      x: this.player.x,
+      y: this.player.y,
+      velocityX: this.player.body.velocity.x,
+      velocityY: this.player.body.velocity.y,
+      grounded: this.player.body.blocked.down || this.player.body.touching.down,
+      facing: this.player.flipX ? -1 : 1,
+    };
+    this.movementHistory.push(sample);
+    if (this.movementHistory.length > PLAYER_CONFIG.historyMaxSamples) {
+      this.movementHistory.shift();
+    }
+    this.events.emit("player-movement-sample", sample);
   }
 
   canHitHazard() {
@@ -463,6 +490,8 @@ class PlatformScene extends Phaser.Scene {
   update(_time, delta) {
     if (!this.running || this.paused) return;
     const dt = Math.min(delta / 1000, 0.032);
+    this.runElapsedMs += dt * 1000;
+    this.historySampleElapsedMs += dt * 1000;
     const left = this.keys.left.isDown || this.keys.a.isDown || this.touchInput.left;
     const right = this.keys.right.isDown || this.keys.d.isDown || this.touchInput.right;
     const direction = Number(right) - Number(left);
@@ -506,6 +535,10 @@ class PlatformScene extends Phaser.Scene {
 
     this.score += dt * 4;
     updateHud(this);
+    if (this.historySampleElapsedMs >= PLAYER_CONFIG.historySampleIntervalMs) {
+      this.historySampleElapsedMs %= PLAYER_CONFIG.historySampleIntervalMs;
+      this.recordMovementSample();
+    }
   }
 }
 

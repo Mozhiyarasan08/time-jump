@@ -13,6 +13,11 @@ use one-way landing collisions, so the player can jump up through a platform
 and land on it while falling.
 Fixed thorn patches act as hazards: touching one costs a life and returns the
 player to the latest checkpoint, with a brief invulnerability window.
+The Phaser scene keeps a rolling, in-memory movement history sampled every
+100 ms (up to 600 samples). Samples include elapsed time, position, velocity,
+grounded state, and facing; they are available as `scene.movementHistory` and
+through the Phaser registry key `playerMovementHistory`. The scene also emits
+`player-movement-sample` for each sample.
 
 ## Setup
 
