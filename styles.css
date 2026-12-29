@@ -103,7 +103,7 @@ button { font: inherit; }
 .hud-icon { font-size: 16px; }
 .heart { color: #ef8e77; }
 .gem { color: #e8c66b; }
-.hud-caption, .progress-wrap > span {
+.hud-caption, .progress-wrap > span, .rewind-wrap > span {
   color: #8993a0;
   font: 500 9px "DM Mono", monospace;
   letter-spacing: .12em;
@@ -116,7 +116,10 @@ button { font: inherit; }
 }
 .hud-item strong small { color: #7e8994; font-size: 10px; }
 .hud-item .hud-caption { margin-right: 1px; }
-.progress-wrap { width: min(210px, 26%); }
+.meter-stack { display: grid; width: min(210px, 26%); gap: 8px; }
+.progress-wrap, .rewind-wrap { width: 100%; }
+.rewind-wrap > span { display: flex; justify-content: space-between; }
+.rewind-wrap > span strong { color: #72d4ff; font-weight: 500; }
 .progress-track {
   height: 4px;
   margin-top: 9px;
@@ -131,6 +134,13 @@ button { font: inherit; }
   background: #e8c66b;
   transition: width 120ms linear;
 }
+.rewind-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: #72d4ff;
+  transition: width 100ms linear;
+}
 .score-item { display: grid; gap: 4px; justify-items: end; }
 .score-item .hud-caption { margin: 0; }
 .score-item strong { font-size: 15px; }
@@ -142,6 +152,7 @@ button { font: inherit; }
   background: #b6c5bd;
   isolation: isolate;
 }
+.canvas-wrap.rewinding { box-shadow: inset 0 0 0 2px #72d4ff; }
 #gameCanvas {
   position: relative;
   display: block;
@@ -250,6 +261,7 @@ kbd {
   touch-action: none;
 }
 .touch-controls button[data-control="jump"] { min-width: 82px; border-color: #e8c66b; color: #e8c66b; font-size: 10px; }
+.touch-controls button[data-control="rewind"] { color: #72d4ff; font-size: 22px; }
 .touch-controls button span { margin-left: 4px; }
 
 @media (max-width: 680px) {
@@ -264,10 +276,10 @@ kbd {
   .game-hud { min-height: 66px; gap: 10px; padding: 10px 12px; }
   .hud-group { gap: 13px; }
   .hud-item { gap: 5px; }
-  .hud-caption, .progress-wrap > span { font-size: 7px; }
+  .hud-caption, .progress-wrap > span, .rewind-wrap > span { font-size: 7px; }
   .hud-item strong { font-size: 10px; }
   .hud-icon { font-size: 12px; }
-  .progress-wrap { width: 22%; }
+  .meter-stack { width: 22%; gap: 6px; }
   .progress-track { margin-top: 7px; }
   .score-item strong { font-size: 12px; }
   .game-overlay { padding: 18px 22px; }

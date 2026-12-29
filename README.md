@@ -18,6 +18,9 @@ The Phaser scene keeps a rolling, in-memory movement history sampled every
 grounded state, and facing; they are available as `scene.movementHistory` and
 through the Phaser registry key `playerMovementHistory`. The scene also emits
 `player-movement-sample` for each sample.
+Hold **R** (or the touch rewind button) to rewind up to six seconds. Rewind
+restores player movement and reversible level state, including shards, score,
+lives, and checkpoints. Charge drains while rewinding and recharges during play.
 
 ## Setup
 
@@ -34,5 +37,6 @@ Open the local URL printed by Vite. Run `npm run build` to create a production b
 
 - **Left / Right arrows** or **A / D** - Move
 - **Space**, **Up arrow**, or **W** - Jump
+- **Hold R** - Rewind up to six seconds (uses a charge that recharges over time)
 - **P** - Pause or resume
-- On touch screens, use the on-screen movement and jump buttons
+- On touch screens, use the on-screen movement, jump, and rewind buttons

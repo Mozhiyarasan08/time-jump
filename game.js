@@ -5,6 +5,12 @@ const WIDTH = 960;
 const HEIGHT = 540;
 const WORLD_WIDTH = 2600;
 const GOAL_X = 2505;
+const REWIND_CONFIG = {
+  sampleIntervalMs: 1000 / 30,
+  bufferSeconds: 6,
+  chargeDrainPerSecond: 35,
+  chargeRechargePerSecond: 15,
+};
 const PLAYER_CONFIG = {
   spawn: { x: 86, y: 479 },
   display: { width: 32, height: 42 },
@@ -59,6 +65,9 @@ const ui = {
   lives: document.getElementById("lives"),
   shards: document.getElementById("shardCount"),
   progress: document.getElementById("progressBar"),
+  rewindBar: document.getElementById("rewindBar"),
+  rewindPercent: document.getElementById("rewindPercent"),
+  gameCanvas: document.getElementById("gameCanvas"),
   overlay: document.getElementById("gameOverlay"),
   overlayTag: document.getElementById("overlayTag"),
   overlayTitle: document.getElementById("overlayTitle"),
@@ -79,6 +88,10 @@ function updateHud(scene) {
   ui.shards.textContent = String(scene.collected).padStart(2, "0");
   ui.lives.textContent = `${"♥ ".repeat(scene.lives).trim()}${scene.lives ? "" : "—"}`;
   ui.progress.style.width = `${Math.min(100, Math.max(0, scene.player.x / GOAL_X * 100))}%`;
+  const rewindPercent = Math.round(scene.rewindCharge);
+  ui.rewindBar.style.width = `${rewindPercent}%`;
+  ui.rewindBar.parentElement.setAttribute("aria-valuenow", String(rewindPercent));
+  ui.rewindPercent.textContent = `${rewindPercent}%`;
 }
 
 function showOverlay(tag, title, text, buttonText) {
@@ -106,6 +119,10 @@ class PlatformScene extends Phaser.Scene {
     this.movementHistory = [];
     this.historySampleElapsedMs = 0;
     this.runElapsedMs = 0;
+    this.rewindHistory = [];
+    this.rewindSampleElapsedMs = 0;
+    this.rewindCharge = 100;
+    this.isRewinding = false;
   }
 
   create() {
@@ -309,7 +326,7 @@ class PlatformScene extends Phaser.Scene {
   }
 
   createInput() {
-    this.touchInput = { left: false, right: false, jump: false };
+    this.touchInput = { left: false, right: false, jump: false, rewind: false };
     this.keys = this.input.keyboard.addKeys({
       left: Phaser.Input.Keyboard.KeyCodes.LEFT,
       right: Phaser.Input.Keyboard.KeyCodes.RIGHT,
@@ -318,12 +335,14 @@ class PlatformScene extends Phaser.Scene {
       d: Phaser.Input.Keyboard.KeyCodes.D,
       w: Phaser.Input.Keyboard.KeyCodes.W,
       space: Phaser.Input.Keyboard.KeyCodes.SPACE,
+      rewind: Phaser.Input.Keyboard.KeyCodes.R,
     });
     this.input.keyboard.addCapture([
       Phaser.Input.Keyboard.KeyCodes.LEFT,
       Phaser.Input.Keyboard.KeyCodes.RIGHT,
       Phaser.Input.Keyboard.KeyCodes.UP,
       Phaser.Input.Keyboard.KeyCodes.SPACE,
+      Phaser.Input.Keyboard.KeyCodes.R,
     ]);
     this.input.keyboard.on("keydown-P", () => this.togglePause());
     this.input.keyboard.on("keyup", (event) => {
@@ -360,17 +379,23 @@ class PlatformScene extends Phaser.Scene {
 
   startRun() {
     this.physics.world.resume();
+    this.isRewinding = false;
+    ui.gameCanvas.classList.remove("rewinding");
     this.player.setPosition(PLAYER_CONFIG.spawn.x, PLAYER_CONFIG.spawn.y);
     this.player.setVelocity(0, 0);
     this.player.setFlipX(false);
     this.jumpBufferedUntil = 0;
     this.lastGroundedAt = -Infinity;
+    this.touchInput.left = false;
+    this.touchInput.right = false;
     this.touchInput.jump = false;
+    this.touchInput.rewind = false;
     this.movementHistory = [];
     this.historySampleElapsedMs = 0;
     this.runElapsedMs = 0;
-    this.registry.set("playerMovementHistory", this.movementHistory);
-    this.recordMovementSample();
+    this.rewindHistory = [];
+    this.rewindSampleElapsedMs = 0;
+    this.rewindCharge = 100;
     this.createCollectibles();
     this.collected = 0;
     this.score = 0;
@@ -382,6 +407,9 @@ class PlatformScene extends Phaser.Scene {
     this.paused = false;
     this.finished = false;
     this.cameras.main.scrollX = 0;
+    this.registry.set("playerMovementHistory", this.movementHistory);
+    this.recordMovementSample();
+    this.captureRewindSnapshot();
     ui.pauseIcon.textContent = "Ⅱ";
     ui.overlay.classList.add("hidden");
     updateHud(this);
@@ -389,6 +417,7 @@ class PlatformScene extends Phaser.Scene {
 
   togglePause() {
     if (!this.running || this.finished) return;
+    if (this.isRewinding) this.stopRewind();
     this.paused = !this.paused;
     ui.pauseIcon.textContent = this.paused ? "▶" : "Ⅱ";
     if (this.paused) {
@@ -428,6 +457,94 @@ class PlatformScene extends Phaser.Scene {
       this.movementHistory.shift();
     }
     this.events.emit("player-movement-sample", sample);
+  }
+
+  captureRewindSnapshot() {
+    const snapshot = {
+      x: this.player.x,
+      y: this.player.y,
+      velocityX: this.player.body.velocity.x,
+      velocityY: this.player.body.velocity.y,
+      accelerationX: this.player.body.acceleration.x,
+      gravityY: this.player.body.gravity.y,
+      flipX: this.player.flipX,
+      score: this.score,
+      lives: this.lives,
+      collected: this.collected,
+      checkpointX: this.checkpointX,
+      checkpointReached: this.checkpointReached,
+      invulnerableMs: Math.max(0, this.invulnerableUntil - this.time.now),
+      grounded: this.player.body.blocked.down || this.player.body.touching.down,
+      shards: this.shardGroup.getChildren().map((shard) => ({
+        active: shard.active,
+        x: shard.x,
+        y: shard.y,
+      })),
+    };
+
+    this.rewindHistory.push(snapshot);
+    const maxSnapshots = Math.ceil(
+      REWIND_CONFIG.bufferSeconds * 1000 / REWIND_CONFIG.sampleIntervalMs,
+    ) + 1;
+    if (this.rewindHistory.length > maxSnapshots) this.rewindHistory.shift();
+  }
+
+  startRewind() {
+    this.isRewinding = true;
+    this.physics.world.pause();
+    this.tweens.killTweensOf(this.player);
+    this.player.setAlpha(1);
+    ui.gameCanvas.classList.add("rewinding");
+  }
+
+  stopRewind() {
+    this.isRewinding = false;
+    this.physics.world.resume();
+    ui.gameCanvas.classList.remove("rewinding");
+  }
+
+  restoreRewindSnapshot(snapshot) {
+    this.player.body.reset(snapshot.x, snapshot.y);
+    this.player.setVelocity(snapshot.velocityX, snapshot.velocityY);
+    this.player.setAccelerationX(snapshot.accelerationX);
+    this.player.setGravityY(snapshot.gravityY);
+    this.player.setFlipX(snapshot.flipX);
+    this.score = snapshot.score;
+    this.lives = snapshot.lives;
+    this.collected = snapshot.collected;
+    this.checkpointX = snapshot.checkpointX;
+    this.checkpointReached = snapshot.checkpointReached;
+    this.invulnerableUntil = this.time.now + snapshot.invulnerableMs;
+    this.lastGroundedAt = snapshot.grounded ? this.time.now : -Infinity;
+    this.jumpBufferedUntil = 0;
+    this.player.setAlpha(1);
+
+    this.shardGroup.getChildren().forEach((shard, index) => {
+      const shardSnapshot = snapshot.shards[index];
+      if (shardSnapshot.active) {
+        shard.enableBody(true, shardSnapshot.x, shardSnapshot.y, true, true);
+        shard.body.setAllowGravity(false);
+        shard.body.setCircle(11);
+      } else {
+        shard.disableBody(true, true);
+      }
+    });
+
+    updateHud(this);
+  }
+
+  rewindStep(dt) {
+    if (this.rewindCharge <= 0 || this.rewindHistory.length < 2) {
+      this.stopRewind();
+      return;
+    }
+
+    this.rewindCharge = Math.max(
+      0,
+      this.rewindCharge - REWIND_CONFIG.chargeDrainPerSecond * dt,
+    );
+    this.rewindHistory.pop();
+    this.restoreRewindSnapshot(this.rewindHistory[this.rewindHistory.length - 1]);
   }
 
   canHitHazard() {
@@ -491,6 +608,18 @@ class PlatformScene extends Phaser.Scene {
     if (!this.running || this.paused) return;
     const dt = Math.min(delta / 1000, 0.032);
     this.runElapsedMs += dt * 1000;
+    const rewindHeld = this.keys.rewind.isDown || this.touchInput.rewind;
+    if (rewindHeld && this.rewindCharge > 0 && this.rewindHistory.length > 1) {
+      if (!this.isRewinding) this.startRewind();
+      this.rewindStep(dt);
+      return;
+    }
+    if (this.isRewinding) this.stopRewind();
+
+    this.rewindCharge = Math.min(
+      100,
+      this.rewindCharge + REWIND_CONFIG.chargeRechargePerSecond * dt,
+    );
     this.historySampleElapsedMs += dt * 1000;
     const left = this.keys.left.isDown || this.keys.a.isDown || this.touchInput.left;
     const right = this.keys.right.isDown || this.keys.d.isDown || this.touchInput.right;
@@ -535,6 +664,11 @@ class PlatformScene extends Phaser.Scene {
 
     this.score += dt * 4;
     updateHud(this);
+    this.rewindSampleElapsedMs += dt * 1000;
+    if (this.rewindSampleElapsedMs >= REWIND_CONFIG.sampleIntervalMs) {
+      this.rewindSampleElapsedMs %= REWIND_CONFIG.sampleIntervalMs;
+      this.captureRewindSnapshot();
+    }
     if (this.historySampleElapsedMs >= PLAYER_CONFIG.historySampleIntervalMs) {
       this.historySampleElapsedMs %= PLAYER_CONFIG.historySampleIntervalMs;
       this.recordMovementSample();

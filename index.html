@@ -34,9 +34,17 @@
               <strong><span id="shardCount">00</span><small> / 12</small></strong>
             </div>
           </div>
-          <div class="progress-wrap">
-            <span>LEVEL PROGRESS</span>
-            <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+          <div class="meter-stack">
+            <div class="progress-wrap">
+              <span>LEVEL PROGRESS</span>
+              <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+            </div>
+            <div class="rewind-wrap">
+              <span>TIME REWIND <strong id="rewindPercent">100%</strong></span>
+              <div class="progress-track" role="progressbar" aria-label="Rewind charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+                <div id="rewindBar" class="rewind-fill"></div>
+              </div>
+            </div>
           </div>
           <div class="hud-item score-item">
             <span class="hud-caption">SCORE</span>
@@ -65,12 +73,14 @@
         <div class="keyboard-controls">
           <span><kbd>←</kbd><kbd>→</kbd> MOVE</span>
           <span><kbd>SPACE</kbd> JUMP</span>
+          <span><kbd>R</kbd> REWIND</span>
           <span><kbd>P</kbd> PAUSE</span>
         </div>
         <div class="touch-controls" aria-label="Touch game controls">
           <button type="button" data-control="left" aria-label="Move left">←</button>
           <button type="button" data-control="right" aria-label="Move right">→</button>
           <button type="button" data-control="jump" aria-label="Jump">JUMP <span>↑</span></button>
+          <button type="button" data-control="rewind" aria-label="Rewind time">↶</button>
         </div>
         <span class="footer-note">A LITTLE COURAGE GOES A LONG WAY <span>✳</span></span>
       </footer>
