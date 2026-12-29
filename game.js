@@ -1,9 +1,19 @@
 import Phaser from "phaser";
+import playerSpriteUrl from "./assets/player.svg";
 
 const WIDTH = 960;
 const HEIGHT = 540;
 const WORLD_WIDTH = 2600;
 const GOAL_X = 2505;
+const PLAYER_CONFIG = {
+  spawn: { x: 86, y: 479 },
+  display: { width: 32, height: 42 },
+  body: { width: 26, height: 38, offsetX: 3, offsetY: 4 },
+  moveSpeed: 285,
+  jumpVelocity: -680,
+  maxFallSpeed: 900,
+  gravity: 1750,
+};
 
 const platforms = [
   { x: 0, y: 500, width: 620, height: 70 },
@@ -73,7 +83,7 @@ class PlatformScene extends Phaser.Scene {
     this.score = 0;
     this.lives = 3;
     this.collected = 0;
-    this.checkpointX = 86;
+    this.checkpointX = PLAYER_CONFIG.spawn.x;
     this.checkpointReached = false;
   }
 
@@ -94,24 +104,11 @@ class PlatformScene extends Phaser.Scene {
     updateHud(this);
   }
 
-  createTextures() {
-    const playerGraphics = this.make.graphics({ x: 0, y: 0, add: false });
-    playerGraphics.fillStyle(0xd77d57);
-    playerGraphics.fillRoundedRect(1, 1, 30, 40, 9);
-    playerGraphics.fillStyle(0xf0b27b);
-    playerGraphics.fillRoundedRect(4, 4, 24, 27, 7);
-    playerGraphics.fillStyle(0x43594b);
-    playerGraphics.fillRoundedRect(1, 1, 30, 12, 6);
-    playerGraphics.fillStyle(0x35443c);
-    playerGraphics.fillRect(20, 13, 3, 4);
-    playerGraphics.fillStyle(0xfff0c4);
-    playerGraphics.fillRect(21, 14, 1, 1);
-    playerGraphics.fillStyle(0xbb704e);
-    playerGraphics.fillRoundedRect(4, 32, 11, 8, 3);
-    playerGraphics.fillRoundedRect(17, 32, 11, 8, 3);
-    playerGraphics.generateTexture("adventurer", 32, 42);
-    playerGraphics.destroy();
+  preload() {
+    this.load.image("adventurer", playerSpriteUrl);
+  }
 
+  createTextures() {
     const shardGraphics = this.make.graphics({ x: 0, y: 0, add: false });
     shardGraphics.fillStyle(0xf6d778);
     shardGraphics.beginPath();
@@ -213,9 +210,14 @@ class PlatformScene extends Phaser.Scene {
   }
 
   createPlayer() {
-    this.player = this.physics.add.sprite(86, 479, "adventurer");
+    this.player = this.physics.add.sprite(PLAYER_CONFIG.spawn.x, PLAYER_CONFIG.spawn.y, "adventurer");
+    this.player.setDisplaySize(PLAYER_CONFIG.display.width, PLAYER_CONFIG.display.height);
     this.player.setCollideWorldBounds(false);
-    this.player.body.setSize(26, 38).setOffset(3, 4);
+    this.player.body
+      .setSize(PLAYER_CONFIG.body.width, PLAYER_CONFIG.body.height)
+      .setOffset(PLAYER_CONFIG.body.offsetX, PLAYER_CONFIG.body.offsetY);
+    this.player.setMaxVelocity(PLAYER_CONFIG.moveSpeed, PLAYER_CONFIG.maxFallSpeed);
+    this.player.setBounce(0);
     this.player.setDepth(2);
     this.physics.add.collider(this.player, this.platformGroup);
     this.physics.add.overlap(this.player, this.shardGroup, this.collectShard, undefined, this);
@@ -255,14 +257,14 @@ class PlatformScene extends Phaser.Scene {
 
   startRun() {
     this.physics.world.resume();
-    this.player.setPosition(86, 479);
+    this.player.setPosition(PLAYER_CONFIG.spawn.x, PLAYER_CONFIG.spawn.y);
     this.player.setVelocity(0, 0);
     this.player.setFlipX(false);
     this.createCollectibles();
     this.collected = 0;
     this.score = 0;
     this.lives = 3;
-    this.checkpointX = 86;
+    this.checkpointX = PLAYER_CONFIG.spawn.x;
     this.checkpointReached = false;
     this.running = true;
     this.paused = false;
@@ -312,7 +314,7 @@ class PlatformScene extends Phaser.Scene {
         "TRY AGAIN",
       );
     } else {
-      this.player.setPosition(this.checkpointX, 479);
+      this.player.setPosition(this.checkpointX, PLAYER_CONFIG.spawn.y);
       this.player.setVelocity(0, 0);
     }
     updateHud(this);
@@ -338,9 +340,7 @@ class PlatformScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.032);
     const left = this.keys.left.isDown || this.keys.a.isDown || this.touchInput.left;
     const right = this.keys.right.isDown || this.keys.d.isDown || this.touchInput.right;
-    const speed = 285;
-
-    this.player.setVelocityX((Number(right) - Number(left)) * speed);
+    this.player.setVelocityX((Number(right) - Number(left)) * PLAYER_CONFIG.moveSpeed);
     if (right) this.player.setFlipX(false);
     else if (left) this.player.setFlipX(true);
 
@@ -349,7 +349,7 @@ class PlatformScene extends Phaser.Scene {
       Phaser.Input.Keyboard.JustDown(this.keys.up) ||
       Phaser.Input.Keyboard.JustDown(this.keys.w);
     if (jumpPressed && this.player.body.blocked.down) {
-      this.player.setVelocityY(-680);
+      this.player.setVelocityY(PLAYER_CONFIG.jumpVelocity);
     }
 
     for (const shard of this.shardGroup.getChildren()) {
@@ -382,7 +382,7 @@ const game = new Phaser.Game({
   physics: {
     default: "arcade",
     arcade: {
-      gravity: { y: 1750 },
+      gravity: { y: PLAYER_CONFIG.gravity },
       debug: false,
     },
   },
@@ -405,7 +405,7 @@ document.querySelectorAll("[data-control]").forEach((button) => {
     if (!platformScene?.keys) return;
     if (control === "jump") {
       if (platformScene.player.body.blocked.down && platformScene.running && !platformScene.paused) {
-        platformScene.player.setVelocityY(-680);
+        platformScene.player.setVelocityY(PLAYER_CONFIG.jumpVelocity);
       }
     } else {
       platformScene.touchInput[control] = true;

@@ -2,6 +2,10 @@
 
 A side-scrolling platform adventure powered by Phaser 3 and Vite.
 
+The player uses an editable SVG sprite in `assets/player.svg`. Sprite size,
+collision bounds, movement speed, jump velocity, fall speed, gravity, and spawn
+position are configured together in `PLAYER_CONFIG` in `game.js`.
+
 ## Setup
 
 Requires Node.js 18 or newer.
